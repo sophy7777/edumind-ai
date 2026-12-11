@@ -1,5 +1,5 @@
 'use client';
-
+import { MarkdownMessage } from '@/app/components/AIChat/MarkdownMessage';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
@@ -7,6 +7,8 @@ import {
   Input, Button, message, Space, Typography, Progress,
   List, Tabs, Tooltip, Badge
 } from 'antd';
+import { useLearningStore } from '../store/useLearningStore';
+
 import { 
   UserOutlined, RobotOutlined, LogoutOutlined,
   BookOutlined, ClockCircleOutlined, FireOutlined,
@@ -19,20 +21,45 @@ import { Line, Pie } from '@ant-design/plots';
 const { Header, Content, Sider } = Layout;
 const { Title, Text } = Typography;
 const { TabPane } = Tabs;
+// 直接写在主页面里的图谱组件
+import { ReactFlow, Background, Controls } from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
 
+const DynamicGraph = () => {
+  return (
+    <div style={{ height: '500px', width: '100%', border: '1px solid #ddd', borderRadius: '8px' }}>
+      <ReactFlow
+        nodes={[
+          { id: '1', position: { x: 250, y: 0 }, data: { label: '微积分' } },
+          { id: '2', position: { x: 100, y: 150 }, data: { label: '导数' } },
+          { id: '3', position: { x: 400, y: 150 }, data: { label: '不定积分' } },
+        ]}
+        edges={[
+          { id: 'e1-2', source: '1', target: '2' },
+          { id: 'e1-3', source: '1', target: '3' },
+        ]}
+        fitView
+      >
+        <Background />
+        <Controls />
+      </ReactFlow>
+    </div>
+  );
+};
 export default function DashboardPage() {
   const [user, setUser] = useState<any>(null);
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('1');
+  const { totalStudyTime, courses, updateProgress } = useLearningStore();
   const router = useRouter();
   // 用户统计数据（学习天数、时长、积分等）
 const [userStats, setUserStats] = useState(() => {
  const saved = typeof window !== 'undefined' ? localStorage.getItem('user_stats') : null;
   return saved ? JSON.parse(saved) : {
     studyDays: 16,        // 连续打卡
-    totalHours: 7.2,      // 学习时长
+    totalHours: totalStudyTime + 7.2, // 把新记录的时长和旧初始值加起来    // 学习时长
     completedCourses: 8,  // 完成课程
     points: 1250,         // 积分
   };
@@ -56,7 +83,8 @@ useEffect(() => {
 }, [userStats]);
 // 处理点击“开始学习”
 const handleStartLearning = (courseName: string) => {
-
+// 触发新引入的 Zustand 进度更新
+updateProgress('改革开放史', 0); 
   // 更新统计：学习天数+1，积分+10，学习时长+0.5小时
   setUserStats((prev: typeof userStats) => ({
   ...prev,
@@ -70,7 +98,7 @@ const hours = now.getHours().toString().padStart(2, '0');
 const minutes = now.getMinutes().toString().padStart(2, '0');
 const timeStr = `${hours}:${minutes}`;
 const newRecord = `学习了《${courseName}》 - ${timeStr}`;
-setRecentActivities(prev => [newRecord, ...prev].slice(0, 10)); // 只保留最近10条
+setRecentActivities(prev => [newRecord, ...prev].slice(0, 10)); // 只保留最近10条·~
   message.success(`继续学习《${courseName}》，进度已更新！`);
 };
 
@@ -199,9 +227,9 @@ const PieChart = () => {
   return (
     <Layout style={{ minHeight: '100vh' }}>
       {/* 左边菜单栏 */}
-      <Sider theme="light" width={250} style={{ boxShadow: '2px 0 8px rgba(0,0,0,0.05)', padding: '16px 0' }}>
+      <Sider theme="dark" width={250} style={{ boxShadow: '2px 0 8px rgba(0,0,0,0.05)', padding: '16px 0' }}>
         <div style={{ padding: '16px 24px', marginBottom: 16 }}>
-          <Title level={3} style={{ margin: 0, color: '#1890ff' }}>EduMind AI</Title>
+          <Title level={3} style={{ margin: 0, color: '#1890ff' }}>智教云平台</Title>
           <Text type="secondary">智慧教育平台</Text>
         </div>
         <Menu
@@ -221,7 +249,7 @@ const PieChart = () => {
   <Statistic 
     title="本周学习目标" 
     value="10小时" 
-    valueStyle={{ fontSize: 24, color: '#1890ff' }}
+    valueStyle={{ fontSize: 24, color: '#37ff18' }}
   />
   <Progress 
     percent={Math.min((userStats?.totalHours || 0) / 10 * 100, 100)} 
@@ -236,10 +264,10 @@ const PieChart = () => {
 
       {/* 右边主要内容 */}
       <Layout>
-        <Header style={{ background: '#fff', padding: '0 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+        <Header style={{ background: '#ffffff', padding: '0 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
           <Space>
             <Title level={4} style={{ margin: 0 }}>欢迎回来，{user.nickname}</Title>
-            <Badge count="新" style={{ backgroundColor: '#52c41a' }}>
+            <Badge count="新" style={{ backgroundColor: '#1a5ec4' }}>
               <Avatar icon={<UserOutlined />} />
             </Badge>
           </Space>
@@ -249,7 +277,7 @@ const PieChart = () => {
           </Space>
         </Header>
 
-        <Content style={{ padding: 24, background: '#f5f5f5', overflow: 'auto' }}>
+        <Content style={{ padding: 24, background: '#fbf4f4', overflow: 'auto' }}>
           <Tabs activeKey={activeTab} onChange={setActiveTab} style={{ marginBottom: 24 }}>
             {/* 学习中心 */}
             <TabPane tab="学习中心" key="1">
@@ -306,7 +334,7 @@ const PieChart = () => {
                     <Input size="large" placeholder="输入你的问题..." value={question} onChange={(e) => setQuestion(e.target.value)} onPressEnter={askAI} />
                     <Button type="primary" size="large" icon={<SendOutlined />} onClick={askAI} loading={loading}>提问</Button>
                   </Space.Compact>
-                  {answer && <Card type="inner" style={{ background: '#fafafa' }}><Text>{answer}</Text></Card>}
+                {answer && <Card type="inner" style={{ background: '#f5f5f5' }}><MarkdownMessage content={answer} /></Card>}
                   <div>
                     <Text strong>常见问题：</Text>
                     <Space wrap style={{ marginTop: 8 }}>
@@ -320,56 +348,14 @@ const PieChart = () => {
             </TabPane>
 
             {/* 知识图谱 */}
-            <TabPane tab="知识图谱" key="3">
-              <Card title={<Space><ShareAltOutlined style={{ color: '#722ed1' }} /><span>微积分知识图谱</span></Space>} style={{ borderRadius: 12 }}>
-               <Row gutter={[24, 24]}>
-  <Col xs={24} sm={12} md={6}>
-    <Card hoverable>
-      <Statistic
-        title="今日学习"
-        value={`${userStats.totalHours.toFixed(1)}小时`}
-        prefix={<ClockCircleOutlined />}
-        valueStyle={{ color: '#1890ff' }}
-      />
-    </Card>
-  </Col>
-  <Col xs={24} sm={12} md={6}>
-    <Card hoverable>
-      <Statistic
-        title="连续打卡"
-        value={`${userStats.studyDays}天`}
-        prefix={<FireOutlined />}
-        valueStyle={{ color: '#fa541c' }}
-      />
-    </Card>
-  </Col>
-  <Col xs={24} sm={12} md={6}>
-    <Card hoverable>
-      <Statistic
-        title="完成课程"
-        value={`${userStats.completedCourses}门`}
-        prefix={<BookOutlined />}
-        valueStyle={{ color: '#52c41a' }}
-      />
-    </Card>
-  </Col>
-  <Col xs={24} sm={12} md={6}>
-    <Card hoverable>
-      <Statistic
-        title="获得积分"
-        value={`${userStats.points}分`}
-        prefix={<TrophyOutlined />}
-        valueStyle={{ color: '#faad14' }}
-      />
-    </Card>
-  </Col>
-</Row>
-                <div style={{ marginTop: 24, textAlign: 'center' }}>
-                  <Text type="secondary">已掌握 1/6 核心概念 · 推荐学习：微分</Text>
-                </div>
-              </Card>
-            </TabPane>
-
+    <TabPane tab="知识图谱" key="3">
+  <div style={{ height: '600px', width: '100%', padding: '20px', background: '#fff', borderRadius: '8px' }}>
+    <DynamicGraph  />
+  </div>
+  <div style={{ marginTop: 24, textAlign: 'center' }}>
+    <Text type="secondary">已掌握 1/6 核心概念，推荐学习：微分</Text>
+  </div>
+</TabPane>    
             {/* 学习报告 */}
     <TabPane tab="学习报告" key="4">
   <Row gutter={[24, 24]}>
